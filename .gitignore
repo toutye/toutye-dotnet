@@ -1,0 +1,13 @@
+bin/
+obj/
+artifacts/
+*.nupkg
+*.snupkg
+*.user
+*.suo
+.vs/
+.idea/
+.vscode/
+TestResults/
+*.swp
+.DS_Store

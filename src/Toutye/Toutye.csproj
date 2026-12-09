@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;netstandard2.0</TargetFrameworks>
+    <RootNamespace>Toutye</RootNamespace>
+    <AssemblyName>Toutye</AssemblyName>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Version>1.0.0</Version>
+    <PackageId>Toutye</PackageId>
+    <Authors>Toutye</Authors>
+    <Company>Toutye</Company>
+    <Product>Toutye</Product>
+    <Description>Official .NET client for the Toutye API: send and receive WhatsApp messages, manage contacts, templates and campaigns, and verify webhooks.</Description>
+    <Copyright>Copyright (c) 2026 Toutye</Copyright>
+    <PackageTags>toutye;whatsapp;whatsapp-business;messaging;api;sdk;webhooks</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/toutye/toutye-dotnet</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/toutye/toutye-dotnet</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageReleaseNotes>See https://github.com/toutye/toutye-dotnet/blob/main/CHANGELOG.md</PackageReleaseNotes>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
+    <PackageReference Include="System.Text.Json" Version="8.0.5" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Toutye.Tests" />
+  </ItemGroup>
+</Project>
