@@ -87,13 +87,22 @@ namespace Toutye.Tests
         }
 
         [Fact]
+        public void WebhookTestIsTyped()
+        {
+            var json = "{\"id\":\"evt_t\",\"type\":\"webhook.test\",\"created\":\"2026-12-09T10:00:00Z\",\"data\":{\"message\":\"A test.\"}}";
+            var ts = Ts();
+            var evt = Webhook.Verify(json, ts, "v1=" + Webhook.Sign(Secret, ts, Encoding.UTF8.GetBytes(json)), Secret, Options);
+            Assert.Equal("A test.", Assert.IsType<WebhookTestEvent>(evt).Data.Message);
+        }
+
+        [Fact]
         public void UnknownTypeIsUnknownEvent()
         {
-            var json = "{\"id\":\"evt_t\",\"type\":\"webhook.test\",\"created\":\"2026-12-09T10:00:00Z\",\"data\":{\"hello\":\"world\"}}";
+            var json = "{\"id\":\"evt_t\",\"type\":\"future.thing\",\"created\":\"2026-12-09T10:00:00Z\",\"data\":{\"hello\":\"world\"}}";
             var ts = Ts();
             var evt = Webhook.Verify(json, ts, "v1=" + Webhook.Sign(Secret, ts, Encoding.UTF8.GetBytes(json)), Secret, Options);
             var unknown = Assert.IsType<UnknownEvent>(evt);
-            Assert.Equal("webhook.test", unknown.Type);
+            Assert.Equal("future.thing", unknown.Type);
             Assert.Equal("world", unknown.Data["hello"].GetString());
         }
 

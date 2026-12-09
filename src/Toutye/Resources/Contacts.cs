@@ -25,7 +25,7 @@ namespace Toutye
         public Task<ContactList> ListAsync(ContactListParams? parameters = null, RequestOptions? requestOptions = null, CancellationToken cancellationToken = default)
         {
             var p = parameters ?? new ContactListParams();
-            var q = new Query().Add("limit", p.Limit).Add("before", p.Before).Add("search", p.Search).Add("tag", p.Tag).Add("phone", p.Phone);
+            var q = new Query().Add("limit", p.Limit).Add("before", p.Before).Add("beforeId", p.BeforeId).Add("search", p.Search).Add("tag", p.Tag).Add("phone", p.Phone);
             return _t.SendAsync<ContactList>(HttpMethod.Get, "/v1/contacts", q, null, requestOptions, cancellationToken);
         }
 
@@ -34,9 +34,12 @@ namespace Toutye
         {
             var p = parameters ?? new ContactListParams();
             return Paging.AutoPageAsync<Contact>(
+                p.Limit,
                 p.Before,
-                async (before, ct) => (await ListAsync(p with { Before = before }, requestOptions, ct).ConfigureAwait(false)).Data,
+                p.BeforeId,
+                async (before, beforeId, ct) => (await ListAsync(p with { Before = before, BeforeId = beforeId }, requestOptions, ct).ConfigureAwait(false)).Data,
                 c => c.CreatedAt,
+                c => c.Id,
                 cancellationToken);
         }
 
@@ -74,7 +77,7 @@ namespace Toutye
         public Task<ConversationList> ListAsync(ConversationListParams? parameters = null, RequestOptions? requestOptions = null, CancellationToken cancellationToken = default)
         {
             var p = parameters ?? new ConversationListParams();
-            var q = new Query().Add("limit", p.Limit).Add("before", p.Before).Add("status", p.Status)
+            var q = new Query().Add("limit", p.Limit).Add("before", p.Before).Add("beforeId", p.BeforeId).Add("status", p.Status)
                 .Add("numberId", p.NumberId).Add("contactId", p.ContactId).Add("handler", p.Handler);
             return _t.SendAsync<ConversationList>(HttpMethod.Get, "/v1/conversations", q, null, requestOptions, cancellationToken);
         }
@@ -84,9 +87,12 @@ namespace Toutye
         {
             var p = parameters ?? new ConversationListParams();
             return Paging.AutoPageAsync<Conversation>(
+                p.Limit,
                 p.Before,
-                async (before, ct) => (await ListAsync(p with { Before = before }, requestOptions, ct).ConfigureAwait(false)).Data,
+                p.BeforeId,
+                async (before, beforeId, ct) => (await ListAsync(p with { Before = before, BeforeId = beforeId }, requestOptions, ct).ConfigureAwait(false)).Data,
                 c => c.CreatedAt,
+                c => c.Id,
                 cancellationToken);
         }
 

@@ -21,7 +21,7 @@ var message = await client.Messages.SendAsync(MessageSendParams.ForText("+225070
 Console.WriteLine($"{message.Id} {message.Status}");
 ```
 
-Every send carries an `Idempotency-Key` (yours or a new one), so a retried send never goes out twice:
+Every send carries an `Idempotency-Key` (yours or a new one), so a retried send never goes out twice. A batch send carries one too, and every message in it without its own `IdempotencyKey` gets one:
 
 ```csharp
 await client.Messages.SendAsync(
@@ -53,7 +53,7 @@ await foreach (var m in client.Messages.ListAutoPagingAsync(new MessageListParam
 }
 ```
 
-Auto-paging exists for messages, contacts, conversations and events.
+Auto-paging exists for messages, contacts, conversations and events. Each next page asks for items before the last item's time and id (`Before` and `BeforeId`), so items created at the same instant are never skipped; it stops on an empty page or on a page shorter than the `Limit` you set.
 
 ## Verify a webhook
 
@@ -80,6 +80,9 @@ app.MapPost("/toutye/webhook", async (HttpRequest request) =>
                 break;
             case MessageFailedEvent failed:
                 Console.WriteLine($"{failed.Data.MessageId} failed: {failed.Data.Error.Code}");
+                break;
+            case WebhookTestEvent test:
+                Console.WriteLine($"test: {test.Data.Message}");
                 break;
             case UnknownEvent other:
                 Console.WriteLine($"ignored {other.Type}");

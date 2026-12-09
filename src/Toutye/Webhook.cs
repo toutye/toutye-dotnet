@@ -45,6 +45,7 @@ namespace Toutye
             ["wallet.low_balance"] = typeof(WalletLowBalanceEvent),
             ["wallet.top_up_received"] = typeof(WalletTopUpReceivedEvent),
             ["endpoint.verification"] = typeof(EndpointVerificationEvent),
+            ["webhook.test"] = typeof(WebhookTestEvent),
         };
 
         /// <summary>

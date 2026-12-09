@@ -132,6 +132,8 @@ namespace Toutye
         public int? Limit { get; init; }
         /// <summary>Only items created before this time.</summary>
         public DateTimeOffset? Before { get; init; }
+        /// <summary>With <c>Before</c>: the id of the last item you have, so items created at the same instant are not skipped.</summary>
+        public string? BeforeId { get; init; }
         /// <summary>Only this status.</summary>
         public string? Status { get; init; }
         /// <summary><c>in</c> or <c>out</c>.</summary>
@@ -187,6 +189,8 @@ namespace Toutye
         public int? Limit { get; init; }
         /// <summary>Only items created before this time.</summary>
         public DateTimeOffset? Before { get; init; }
+        /// <summary>With <c>Before</c>: the id of the last item you have, so items created at the same instant are not skipped.</summary>
+        public string? BeforeId { get; init; }
         /// <summary>Search text.</summary>
         public string? Search { get; init; }
         /// <summary>Only with this tag.</summary>
@@ -213,6 +217,8 @@ namespace Toutye
         public int? Limit { get; init; }
         /// <summary>Only items created before this time.</summary>
         public DateTimeOffset? Before { get; init; }
+        /// <summary>With <c>Before</c>: the id of the last item you have, so items created at the same instant are not skipped.</summary>
+        public string? BeforeId { get; init; }
         /// <summary><c>open</c>, <c>snoozed</c> or <c>closed</c>.</summary>
         public string? Status { get; init; }
         /// <summary>Only on this number.</summary>
@@ -340,6 +346,8 @@ namespace Toutye
         public int? Limit { get; init; }
         /// <summary>Only items created before this time.</summary>
         public DateTimeOffset? Before { get; init; }
+        /// <summary>With <c>Before</c>: the id of the last item you have, so items created at the same instant are not skipped.</summary>
+        public string? BeforeId { get; init; }
         /// <summary>Only this event type.</summary>
         public string? Type { get; init; }
     }

@@ -27,8 +27,9 @@ namespace Toutye
         }
 
         /// <summary>
-        /// Sends many messages in one request. Each message without an <c>idempotencyKey</c> gets a new one
-        /// (on a copy), so a retry never sends twice.
+        /// Sends many messages in one request. An <c>Idempotency-Key</c> header is always sent (the request option's,
+        /// else a new one; the server keys each message as "&lt;key&gt;:&lt;index&gt;"), and each message without an
+        /// <c>idempotencyKey</c> also gets a new one (on a copy), so a retry never sends twice.
         /// </summary>
         public Task<BatchAnswer> SendBatchAsync(MessageSendBatchParams parameters, RequestOptions? requestOptions = null, CancellationToken cancellationToken = default)
         {
@@ -48,7 +49,7 @@ namespace Toutye
         {
             var p = parameters ?? new MessageListParams();
             var q = new Query()
-                .Add("limit", p.Limit).Add("before", p.Before).Add("status", p.Status).Add("direction", p.Direction)
+                .Add("limit", p.Limit).Add("before", p.Before).Add("beforeId", p.BeforeId).Add("status", p.Status).Add("direction", p.Direction)
                 .Add("from", p.From).Add("conversationId", p.ConversationId).Add("contactId", p.ContactId)
                 .Add("clientRef", p.ClientRef).Add("since", p.Since);
             return _t.SendAsync<MessageList>(HttpMethod.Get, "/v1/messages", q, null, requestOptions, cancellationToken);
@@ -59,9 +60,12 @@ namespace Toutye
         {
             var p = parameters ?? new MessageListParams();
             return Paging.AutoPageAsync<Message>(
+                p.Limit,
                 p.Before,
-                async (before, ct) => (await ListAsync(p with { Before = before }, requestOptions, ct).ConfigureAwait(false)).Data,
+                p.BeforeId,
+                async (before, beforeId, ct) => (await ListAsync(p with { Before = before, BeforeId = beforeId }, requestOptions, ct).ConfigureAwait(false)).Data,
                 m => m.CreatedAt,
+                m => m.Id,
                 cancellationToken);
         }
 

@@ -16,7 +16,7 @@ namespace Toutye
         [JsonPropertyName("created")] public DateTimeOffset Created { get; init; }
     }
 
-    /// <summary>An event of a type this library does not know (like <c>webhook.test</c>).</summary>
+    /// <summary>An event of a type this library does not know.</summary>
     public sealed record UnknownEvent : WebhookEvent
     {
         /// <summary>The event's data, as sent.</summary>
@@ -325,5 +325,19 @@ namespace Toutye
     {
         /// <summary>What happened.</summary>
         [JsonPropertyName("data")] public EndpointVerificationData Data { get; init; } = new EndpointVerificationData();
+    }
+
+    /// <summary>Data of <c>webhook.test</c>.</summary>
+    public sealed record WebhookTestData
+    {
+        /// <summary>A test sent from the Toutye app; nothing happened.</summary>
+        [JsonPropertyName("message")] public string Message { get; init; } = string.Empty;
+    }
+
+    /// <summary><c>webhook.test</c>: a test delivery sent from the Toutye app.</summary>
+    public sealed record WebhookTestEvent : WebhookEvent
+    {
+        /// <summary>What happened.</summary>
+        [JsonPropertyName("data")] public WebhookTestData Data { get; init; } = new WebhookTestData();
     }
 }

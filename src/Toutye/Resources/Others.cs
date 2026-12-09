@@ -199,7 +199,7 @@ namespace Toutye
         public Task<EventList> ListAsync(EventListParams? parameters = null, RequestOptions? requestOptions = null, CancellationToken cancellationToken = default)
         {
             var p = parameters ?? new EventListParams();
-            var q = new Query().Add("limit", p.Limit).Add("before", p.Before).Add("type", p.Type);
+            var q = new Query().Add("limit", p.Limit).Add("before", p.Before).Add("beforeId", p.BeforeId).Add("type", p.Type);
             return _t.SendAsync<EventList>(HttpMethod.Get, "/v1/events", q, null, requestOptions, cancellationToken);
         }
 
@@ -208,9 +208,12 @@ namespace Toutye
         {
             var p = parameters ?? new EventListParams();
             return Paging.AutoPageAsync<Event>(
+                p.Limit,
                 p.Before,
-                async (before, ct) => (await ListAsync(p with { Before = before }, requestOptions, ct).ConfigureAwait(false)).Data,
+                p.BeforeId,
+                async (before, beforeId, ct) => (await ListAsync(p with { Before = before, BeforeId = beforeId }, requestOptions, ct).ConfigureAwait(false)).Data,
                 e => e.Created,
+                e => e.Id,
                 cancellationToken);
         }
     }
