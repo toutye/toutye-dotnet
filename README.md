@@ -53,7 +53,7 @@ await foreach (var m in client.Messages.ListAutoPagingAsync(new MessageListParam
 }
 ```
 
-Auto-paging exists for messages, contacts, conversations and events. Each next page asks for items before the last item's time and id (`Before` and `BeforeId`), so items created at the same instant are never skipped; it stops on an empty page or on a page shorter than the `Limit` you set.
+Auto-paging exists for messages, contacts, conversations and events. Each next page asks for items before the last item's time and id (`Before` and `BeforeId`), so items created at the same instant are never skipped; it continues while the page says `HasMore`.
 
 ## Verify a webhook
 

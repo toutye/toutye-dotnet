@@ -171,5 +171,7 @@ namespace Toutye
     {
         /// <summary>The events.</summary>
         [JsonPropertyName("data")] public IReadOnlyList<Event> Data { get; init; } = Array.Empty<Event>();
+        /// <summary>Whether older items exist beyond this page.</summary>
+        [JsonPropertyName("hasMore")] public bool HasMore { get; init; }
     }
 }

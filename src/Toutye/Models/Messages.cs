@@ -66,6 +66,8 @@ namespace Toutye
     {
         /// <summary>The messages.</summary>
         [JsonPropertyName("data")] public IReadOnlyList<Message> Data { get; init; } = Array.Empty<Message>();
+        /// <summary>Whether older items exist beyond this page.</summary>
+        [JsonPropertyName("hasMore")] public bool HasMore { get; init; }
     }
 
     /// <summary>An error for one message of a batch.</summary>

@@ -34,10 +34,9 @@ namespace Toutye
         {
             var p = parameters ?? new ContactListParams();
             return Paging.AutoPageAsync<Contact>(
-                p.Limit,
                 p.Before,
                 p.BeforeId,
-                async (before, beforeId, ct) => (await ListAsync(p with { Before = before, BeforeId = beforeId }, requestOptions, ct).ConfigureAwait(false)).Data,
+                async (before, beforeId, ct) => { var page = await ListAsync(p with { Before = before, BeforeId = beforeId }, requestOptions, ct).ConfigureAwait(false); return (page.Data, page.HasMore); },
                 c => c.CreatedAt,
                 c => c.Id,
                 cancellationToken);
@@ -87,10 +86,9 @@ namespace Toutye
         {
             var p = parameters ?? new ConversationListParams();
             return Paging.AutoPageAsync<Conversation>(
-                p.Limit,
                 p.Before,
                 p.BeforeId,
-                async (before, beforeId, ct) => (await ListAsync(p with { Before = before, BeforeId = beforeId }, requestOptions, ct).ConfigureAwait(false)).Data,
+                async (before, beforeId, ct) => { var page = await ListAsync(p with { Before = before, BeforeId = beforeId }, requestOptions, ct).ConfigureAwait(false); return (page.Data, page.HasMore); },
                 c => c.CreatedAt,
                 c => c.Id,
                 cancellationToken);

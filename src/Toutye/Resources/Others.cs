@@ -208,10 +208,9 @@ namespace Toutye
         {
             var p = parameters ?? new EventListParams();
             return Paging.AutoPageAsync<Event>(
-                p.Limit,
                 p.Before,
                 p.BeforeId,
-                async (before, beforeId, ct) => (await ListAsync(p with { Before = before, BeforeId = beforeId }, requestOptions, ct).ConfigureAwait(false)).Data,
+                async (before, beforeId, ct) => { var page = await ListAsync(p with { Before = before, BeforeId = beforeId }, requestOptions, ct).ConfigureAwait(false); return (page.Data, page.HasMore); },
                 e => e.Created,
                 e => e.Id,
                 cancellationToken);

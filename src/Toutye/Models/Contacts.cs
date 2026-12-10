@@ -43,6 +43,8 @@ namespace Toutye
     {
         /// <summary>The contacts.</summary>
         [JsonPropertyName("data")] public IReadOnlyList<Contact> Data { get; init; } = Array.Empty<Contact>();
+        /// <summary>Whether older items exist beyond this page.</summary>
+        [JsonPropertyName("hasMore")] public bool HasMore { get; init; }
     }
 
     /// <summary>The answer to a contact delete: the erase is requested.</summary>
@@ -110,5 +112,7 @@ namespace Toutye
     {
         /// <summary>The conversations.</summary>
         [JsonPropertyName("data")] public IReadOnlyList<Conversation> Data { get; init; } = Array.Empty<Conversation>();
+        /// <summary>Whether older items exist beyond this page.</summary>
+        [JsonPropertyName("hasMore")] public bool HasMore { get; init; }
     }
 }
