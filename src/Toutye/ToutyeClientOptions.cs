@@ -8,11 +8,8 @@ namespace Toutye
     /// <summary>Settings for a <see cref="ToutyeClient"/>.</summary>
     public sealed class ToutyeClientOptions
     {
-        /// <summary>The production API address.</summary>
+        /// <summary>The API address.</summary>
         public const string DefaultBaseUrl = "https://api.toutye.com";
-
-        /// <summary>The staging API address.</summary>
-        public const string StagingBaseUrl = "https://api.staging.toutye.com";
 
         /// <summary>The API address; default <see cref="DefaultBaseUrl"/>. A trailing slash is ignored.</summary>
         public string BaseUrl { get; set; } = DefaultBaseUrl;

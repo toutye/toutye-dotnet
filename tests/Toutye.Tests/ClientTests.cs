@@ -30,7 +30,7 @@ namespace Toutye.Tests
         public async Task KeyFromEnvironmentAndDefaults()
         {
             var previous = Environment.GetEnvironmentVariable("TOUTYE_API_KEY");
-            Environment.SetEnvironmentVariable("TOUTYE_API_KEY", "tk_env");
+            Environment.SetEnvironmentVariable("TOUTYE_API_KEY", "tt_env");
             try
             {
                 var handler = new FakeHandler().Reply(200, "{\"currency\":\"XOF\",\"availableMicros\":5,\"heldMicros\":0}");
@@ -38,7 +38,7 @@ namespace Toutye.Tests
                 Assert.Equal("https://api.toutye.com", client.BaseUrl);
                 var wallet = await client.Wallet.GetAsync();
                 Assert.Equal(5, wallet.AvailableMicros);
-                Assert.Equal("Bearer tk_env", handler.Requests[0].Header("Authorization"));
+                Assert.Equal("Bearer tt_env", handler.Requests[0].Header("Authorization"));
                 Assert.Equal("https://api.toutye.com/v1/wallet", handler.Requests[0].Uri.ToString());
             }
             finally
@@ -69,7 +69,7 @@ namespace Toutye.Tests
             var r = handler.Requests.Single();
             Assert.Equal("POST", r.Method.Method);
             Assert.Equal("https://api.example.test/v1/messages", r.Uri.ToString());
-            Assert.Equal("Bearer tk_test_123", r.Header("Authorization"));
+            Assert.Equal("Bearer tt_test_123", r.Header("Authorization"));
             Assert.Equal("toutye-dotnet/1.0.0", r.Header("User-Agent"));
             Assert.Equal("application/json", r.Header("Accept"));
             Assert.Equal("application/json", r.ContentType);

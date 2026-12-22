@@ -15,7 +15,7 @@ dotnet add package Toutye
 ```csharp
 using Toutye;
 
-using var client = new ToutyeClient("tk_live_..."); // or set TOUTYE_API_KEY and pass null
+using var client = new ToutyeClient("tt_live_..."); // or set TOUTYE_API_KEY and pass null
 
 var message = await client.Messages.SendAsync(MessageSendParams.ForText("+2250700000000", "Your order is on its way."));
 Console.WriteLine($"{message.Id} {message.Status}");
@@ -75,6 +75,8 @@ app.MapPost("/toutye/webhook", async (HttpRequest request) =>
 
         switch (evt)
         {
+            case EndpointVerificationEvent verification:
+                return Results.Text(verification.Data.Challenge);
             case MessageReceivedEvent received:
                 Console.WriteLine($"{received.Data.From} wrote: {received.Data.Type}");
                 break;
@@ -96,6 +98,8 @@ app.MapPost("/toutye/webhook", async (HttpRequest request) =>
     }
 });
 ```
+
+When you add the address or press Verify, Toutye posts `endpoint.verification`: answer 200 with its `challenge`, as above, or the address stays unverified and gets no events.
 
 `Webhook.Verify` also takes the headers as a dictionary (names matched without regard to case). It refuses a timestamp more than 5 minutes from your clock (`WebhookVerifyOptions.Tolerance`) and accepts any matching `v1=` signature while a secret change overlaps. The same event may be delivered more than once with the same `Id`: skip ids you have seen.
 
@@ -131,7 +135,6 @@ catch (NotFoundException e)
 ```csharp
 var client = new ToutyeClient(apiKey, new ToutyeClientOptions
 {
-    BaseUrl = ToutyeClientOptions.StagingBaseUrl, // https://api.staging.toutye.com; default https://api.toutye.com
     Timeout = TimeSpan.FromSeconds(30),           // per attempt
     MaxRetries = 2,                               // up to 3 attempts
     HttpClient = myHttpClient,                    // optional; or HttpMessageHandler
@@ -147,7 +150,7 @@ Money is in integer micros (`PriceMicros`, `AvailableMicros`): 1,000,000 micros 
 `examples/Send` sends a text and follows it to delivery; `examples/Check` reads the account, numbers, messages and a price. Both read `TOUTYE_API_KEY`, `TOUTYE_BASE_URL` and `TOUTYE_TO`:
 
 ```sh
-TOUTYE_BASE_URL=https://api.staging.toutye.com TOUTYE_TO=+2250700000000 dotnet run --project examples/Send
+TOUTYE_TO=+2250700000000 dotnet run --project examples/Send
 ```
 
 ## License
