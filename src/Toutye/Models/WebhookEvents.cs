@@ -14,6 +14,8 @@ namespace Toutye
         [JsonPropertyName("type")] public string Type { get; init; } = string.Empty;
         /// <summary>When it happened.</summary>
         [JsonPropertyName("created")] public DateTimeOffset Created { get; init; }
+        /// <summary>false for an event of the free trial or a test; true for a real one.</summary>
+        [JsonPropertyName("livemode")] public bool Livemode { get; init; }
     }
 
     /// <summary>An event of a type this library does not know.</summary>
@@ -30,8 +32,16 @@ namespace Toutye
         [JsonPropertyName("messageId")] public string MessageId { get; init; } = string.Empty;
         /// <summary>The conversation.</summary>
         [JsonPropertyName("conversationId")] public string ConversationId { get; init; } = string.Empty;
-        /// <summary>The sender's phone.</summary>
-        [JsonPropertyName("from")] public string From { get; init; } = string.Empty;
+        /// <summary>The number of yours the person wrote to.</summary>
+        [JsonPropertyName("numberId")] public string? NumberId { get; init; }
+        /// <summary>The sender's phone; null when WhatsApp shares none.</summary>
+        [JsonPropertyName("from")] public string? From { get; init; }
+        /// <summary>The person's name, when known.</summary>
+        [JsonPropertyName("name")] public string? Name { get; init; }
+        /// <summary>WhatsApp's id of this person for your business.</summary>
+        [JsonPropertyName("userId")] public string? UserId { get; init; }
+        /// <summary>Their WhatsApp username, when they have one.</summary>
+        [JsonPropertyName("username")] public string? Username { get; init; }
         /// <summary>The message type.</summary>
         [JsonPropertyName("type")] public string Type { get; init; } = string.Empty;
         /// <summary>The message in WhatsApp Cloud API form.</summary>
@@ -51,6 +61,10 @@ namespace Toutye
         [JsonPropertyName("to")] public string? To { get; init; }
         /// <summary>The campaign, when sent by one.</summary>
         [JsonPropertyName("campaignId")] public string? CampaignId { get; init; }
+        /// <summary>The number of yours that sent it.</summary>
+        [JsonPropertyName("numberId")] public string? NumberId { get; init; }
+        /// <summary>Your own reference, as you gave it with the message.</summary>
+        [JsonPropertyName("clientRef")] public string? ClientRef { get; init; }
         /// <summary>When it happened.</summary>
         [JsonPropertyName("at")] public DateTimeOffset At { get; init; }
     }
@@ -59,7 +73,7 @@ namespace Toutye
     public sealed record MessageFailedError
     {
         /// <summary>The error code.</summary>
-        [JsonPropertyName("code")] public string? Code { get; init; }
+        [JsonPropertyName("code"), JsonConverter(typeof(Internal.NumberOrTextConverter))] public string? Code { get; init; }
         /// <summary>The error in plain words.</summary>
         [JsonPropertyName("message")] public string? Message { get; init; }
     }
@@ -75,6 +89,10 @@ namespace Toutye
         [JsonPropertyName("to")] public string? To { get; init; }
         /// <summary>The campaign, when sent by one.</summary>
         [JsonPropertyName("campaignId")] public string? CampaignId { get; init; }
+        /// <summary>The number of yours that sent it.</summary>
+        [JsonPropertyName("numberId")] public string? NumberId { get; init; }
+        /// <summary>Your own reference, as you gave it with the message.</summary>
+        [JsonPropertyName("clientRef")] public string? ClientRef { get; init; }
         /// <summary>When it failed.</summary>
         [JsonPropertyName("at")] public DateTimeOffset At { get; init; }
         /// <summary>Why it failed.</summary>
@@ -86,6 +104,8 @@ namespace Toutye
     {
         /// <summary>The conversation.</summary>
         [JsonPropertyName("conversationId")] public string ConversationId { get; init; } = string.Empty;
+        /// <summary>The number of yours.</summary>
+        [JsonPropertyName("numberId")] public string? NumberId { get; init; }
         /// <summary>The contact.</summary>
         [JsonPropertyName("contactId")] public string ContactId { get; init; } = string.Empty;
         /// <summary>Who opened it.</summary>
@@ -97,6 +117,8 @@ namespace Toutye
     {
         /// <summary>The conversation.</summary>
         [JsonPropertyName("conversationId")] public string ConversationId { get; init; } = string.Empty;
+        /// <summary>The number of yours.</summary>
+        [JsonPropertyName("numberId")] public string? NumberId { get; init; }
         /// <summary>The contact.</summary>
         [JsonPropertyName("contactId")] public string ContactId { get; init; } = string.Empty;
         /// <summary>Who closed it.</summary>
@@ -108,14 +130,37 @@ namespace Toutye
     {
         /// <summary>The contact.</summary>
         [JsonPropertyName("contactId")] public string ContactId { get; init; } = string.Empty;
-        /// <summary>The phone.</summary>
-        [JsonPropertyName("phone")] public string Phone { get; init; } = string.Empty;
+        /// <summary>The phone; null when they share no phone, or were erased.</summary>
+        [JsonPropertyName("phone")] public string? Phone { get; init; }
         /// <summary>Where the change came from.</summary>
         [JsonPropertyName("source")] public string Source { get; init; } = string.Empty;
         /// <summary>Scheduled messages cancelled by the change.</summary>
         [JsonPropertyName("cancelledMessageIds")] public IReadOnlyList<string>? CancelledMessageIds { get; init; }
         /// <summary>The opt-in link, when one was used.</summary>
         [JsonPropertyName("linkId")] public string? LinkId { get; init; }
+    }
+
+    /// <summary>Data of <c>contact.erased</c>.</summary>
+    public sealed record ContactErasedData
+    {
+        /// <summary>The contact. Erase your own copy of this person too.</summary>
+        [JsonPropertyName("contactId")] public string ContactId { get; init; } = string.Empty;
+    }
+
+    /// <summary>Data of <c>contact.block_lifted</c>.</summary>
+    public sealed record ContactBlockLiftedData
+    {
+        /// <summary>The contact whose “Do not message” your team lifted.</summary>
+        [JsonPropertyName("contactId")] public string ContactId { get; init; } = string.Empty;
+
+        /// <summary>The phone; null when the person shares none.</summary>
+        [JsonPropertyName("phone")] public string? Phone { get; init; }
+
+        /// <summary><c>console</c> or <c>api</c>: where it was lifted.</summary>
+        [JsonPropertyName("source")] public string Source { get; init; } = string.Empty;
+
+        /// <summary><c>granted</c>, or <c>unknown</c>: they must agree again before marketing.</summary>
+        [JsonPropertyName("consent")] public string Consent { get; init; } = string.Empty;
     }
 
     /// <summary>Data of <c>template.status_changed</c>.</summary>
@@ -276,6 +321,20 @@ namespace Toutye
     {
         /// <summary>What happened.</summary>
         [JsonPropertyName("data")] public ContactOptData Data { get; init; } = new ContactOptData();
+    }
+
+    /// <summary><c>contact.erased</c>: a person's data was erased, on their request.</summary>
+    public sealed record ContactErasedEvent : WebhookEvent
+    {
+        /// <summary>What happened.</summary>
+        [JsonPropertyName("data")] public ContactErasedData Data { get; init; } = new ContactErasedData();
+    }
+
+    /// <summary><c>contact.block_lifted</c>: your team lifted “Do not message” from a person.</summary>
+    public sealed record ContactBlockLiftedEvent : WebhookEvent
+    {
+        /// <summary>What happened.</summary>
+        [JsonPropertyName("data")] public ContactBlockLiftedData Data { get; init; } = new ContactBlockLiftedData();
     }
 
     /// <summary><c>template.status_changed</c>.</summary>

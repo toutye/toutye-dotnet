@@ -21,7 +21,7 @@ var message = await client.Messages.SendAsync(MessageSendParams.ForText("+225070
 Console.WriteLine($"{message.Id} {message.Status}");
 ```
 
-Every send carries an `Idempotency-Key` (yours or a new one), so a retried send never goes out twice. A batch send carries one too, and every message in it without its own `IdempotencyKey` gets one:
+Every send carries an `Idempotency-Key` (yours or a new one), so a retried send never goes out twice. A batch's key covers each message by its place in the list, so the same list with the same key sends once; a message may also carry its own `IdempotencyKey`:
 
 ```csharp
 await client.Messages.SendAsync(
@@ -53,7 +53,9 @@ await foreach (var m in client.Messages.ListAutoPagingAsync(new MessageListParam
 }
 ```
 
-Auto-paging exists for messages, contacts, conversations and events. Each next page asks for items before the last item's time and id (`Before` and `BeforeId`), so items created at the same instant are never skipped; it continues while the page says `HasMore`.
+Each next page asks for items before the last item's time and id (`Before` and `BeforeId`), so items created at the same instant are never skipped; it continues while the page says `HasMore`. Numbers and webhook endpoints are not paged: their `ListAutoPagingAsync` makes one call.
+
+A conversation from `Conversations.GetAsync` holds its latest messages; when `HasMore` is true, ask for the older ones with `Messages.ListAsync` and `ConversationId`, `Before` and `BeforeId`, from the first message you have.
 
 ## Verify a webhook
 
@@ -101,7 +103,7 @@ app.MapPost("/toutye/webhook", async (HttpRequest request) =>
 
 When you add the address or press Verify, Toutye posts `endpoint.verification`: answer 200 with its `challenge`, as above, or the address stays unverified and gets no events.
 
-`Webhook.Verify` also takes the headers as a dictionary (names matched without regard to case). It refuses a timestamp more than 5 minutes from your clock (`WebhookVerifyOptions.Tolerance`) and accepts any matching `v1=` signature while a secret change overlaps. The same event may be delivered more than once with the same `Id`: skip ids you have seen.
+`Webhook.Verify` also takes the headers as a dictionary (names matched without regard to case). It refuses a timestamp more than 5 minutes from your clock (`WebhookVerifyOptions.Tolerance`) and accepts any matching `v1=` signature while a secret change overlaps. The same event may be delivered more than once with the same `Id`: skip ids you have seen. On `ContactErasedEvent`, erase your own copy of that person too.
 
 ## Errors
 
@@ -141,7 +143,7 @@ var client = new ToutyeClient(apiKey, new ToutyeClientOptions
 });
 ```
 
-GET and DELETE requests, and POST requests with an idempotency key (every message send), are retried after a 429, a 5xx or a connection failure, waiting for `Retry-After` when given (at most 60 s), else 0.5 s, 1 s, 2 s ... up to 8 s with jitter. Other POST and PATCH requests are never retried. Per call, `RequestOptions` sets `IdempotencyKey`, `Timeout` and `MaxRetries`.
+GET and DELETE requests, `Messages.SendAsync` and `Messages.SendBatchAsync` are retried after a 429, a 5xx or a connection failure, waiting for `Retry-After` when given (at most 60 s), else 0.5 s, 1 s, 2 s ... up to 8 s with jitter. Other POST and PATCH requests are never retried. Per call, `RequestOptions` sets `IdempotencyKey`, `Timeout` and `MaxRetries`.
 
 Money is in integer micros (`PriceMicros`, `AvailableMicros`): 1,000,000 micros = 1 unit of your wallet currency. Times are `DateTimeOffset` and are always sent as UTC.
 

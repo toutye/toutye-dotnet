@@ -35,6 +35,8 @@ namespace Toutye
     {
         /// <summary>The templates.</summary>
         [JsonPropertyName("data")] public IReadOnlyList<Template> Data { get; init; } = Array.Empty<Template>();
+        /// <summary>Whether there is another page: ask again with <c>Before</c> and <c>BeforeId</c> from the last item.</summary>
+        [JsonPropertyName("hasMore")] public bool HasMore { get; init; }
     }
 
     /// <summary>The answer to a delete.</summary>
@@ -44,6 +46,8 @@ namespace Toutye
         [JsonPropertyName("id")] public string Id { get; init; } = string.Empty;
         /// <summary>Always true.</summary>
         [JsonPropertyName("deleted")] public bool IsDeleted { get; init; }
+        /// <summary>For a webhook endpoint: the waiting events it will not get. 0 for anything else.</summary>
+        [JsonPropertyName("eventsNotSent")] public int EventsNotSent { get; init; }
     }
 
     /// <summary>One version of a campaign's message.</summary>
@@ -85,11 +89,13 @@ namespace Toutye
         [JsonPropertyName("audience")] public CampaignAudience Audience { get; init; } = new CampaignAudience();
         /// <summary>The status, like <c>draft</c> or <c>running</c>.</summary>
         [JsonPropertyName("status")] public string Status { get; init; } = string.Empty;
+        /// <summary>Why it paused by itself, like <c>wallet_empty</c>; null when it did not.</summary>
+        [JsonPropertyName("stopReason")] public string? StopReason { get; init; }
         /// <summary>When it is scheduled to start.</summary>
         [JsonPropertyName("scheduledAt")] public DateTimeOffset? ScheduledAt { get; init; }
         /// <summary>Messages a minute.</summary>
         [JsonPropertyName("ratePerMinute")] public int? RatePerMinute { get; init; }
-        /// <summary>Counts by status.</summary>
+        /// <summary>Counts of people: waiting, sent, delivered, read, replied, failed, ... A list gives them as they were when the sending ended; the campaign itself, as they are now.</summary>
         [JsonPropertyName("totals")] public IReadOnlyDictionary<string, JsonElement> Totals { get; init; } = new Dictionary<string, JsonElement>();
         /// <summary>The cost so far in micros.</summary>
         [JsonPropertyName("costMicros")] public long CostMicros { get; init; }
@@ -106,5 +112,7 @@ namespace Toutye
     {
         /// <summary>The campaigns.</summary>
         [JsonPropertyName("data")] public IReadOnlyList<Campaign> Data { get; init; } = Array.Empty<Campaign>();
+        /// <summary>Whether there is another page: ask again with <c>Before</c> and <c>BeforeId</c> from the last item.</summary>
+        [JsonPropertyName("hasMore")] public bool HasMore { get; init; }
     }
 }

@@ -10,8 +10,10 @@ namespace Toutye
     {
         /// <summary>The contact id.</summary>
         [JsonPropertyName("id")] public string Id { get; init; } = string.Empty;
-        /// <summary>The phone in international form.</summary>
-        [JsonPropertyName("phone")] public string Phone { get; init; } = string.Empty;
+        /// <summary>The phone in international form; null when they share no phone, or were erased.</summary>
+        [JsonPropertyName("phone")] public string? Phone { get; init; }
+        /// <summary>Their WhatsApp username, without @; null when they have none.</summary>
+        [JsonPropertyName("username")] public string? Username { get; init; }
         /// <summary>The person's name.</summary>
         [JsonPropertyName("name")] public string? Name { get; init; }
         /// <summary>The person's e-mail address.</summary>
@@ -32,6 +34,8 @@ namespace Toutye
         [JsonPropertyName("restricted")] public bool Restricted { get; init; }
         /// <summary>When the person last wrote.</summary>
         [JsonPropertyName("lastSeenAt")] public DateTimeOffset? LastSeenAt { get; init; }
+        /// <summary>When this person's data was erased, on their request; null for everyone else.</summary>
+        [JsonPropertyName("erasedAt")] public DateTimeOffset? ErasedAt { get; init; }
         /// <summary>When the contact was created.</summary>
         [JsonPropertyName("createdAt")] public DateTimeOffset CreatedAt { get; init; }
         /// <summary>When the contact was last changed.</summary>
@@ -61,8 +65,10 @@ namespace Toutye
     /// <summary>The contact on a conversation.</summary>
     public sealed record ConversationContact
     {
-        /// <summary>The phone.</summary>
-        [JsonPropertyName("phone")] public string Phone { get; init; } = string.Empty;
+        /// <summary>The phone; null when they share no phone, or were erased.</summary>
+        [JsonPropertyName("phone")] public string? Phone { get; init; }
+        /// <summary>Their WhatsApp username, without @; null when they have none.</summary>
+        [JsonPropertyName("username")] public string? Username { get; init; }
         /// <summary>The name.</summary>
         [JsonPropertyName("name")] public string? Name { get; init; }
     }
@@ -105,6 +111,8 @@ namespace Toutye
     {
         /// <summary>The latest messages, newest first.</summary>
         [JsonPropertyName("messages")] public IReadOnlyList<Message> Messages { get; init; } = Array.Empty<Message>();
+        /// <summary>Whether there are older messages: read them with <c>Messages.ListAsync</c>, <c>Before</c> and <c>BeforeId</c> set from the first one here.</summary>
+        [JsonPropertyName("hasMore")] public bool HasMore { get; init; }
     }
 
     /// <summary>A page of conversations, newest first.</summary>

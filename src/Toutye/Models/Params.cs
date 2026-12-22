@@ -49,6 +49,16 @@ namespace Toutye
         [JsonPropertyName("emoji")] public string Emoji { get; init; } = string.Empty;
     }
 
+    /// <summary>States that a person agreed to marketing: kept as proof in their history.</summary>
+    public sealed record MarketingConsent
+    {
+        /// <summary>How they agreed: where, and to what.</summary>
+        [JsonPropertyName("note")] public string Note { get; init; } = string.Empty;
+
+        /// <summary>When they agreed; without it, now.</summary>
+        [JsonPropertyName("at")] public DateTimeOffset? At { get; init; }
+    }
+
     /// <summary>A template to send, by id or by name and language.</summary>
     public sealed record TemplateContent
     {
@@ -99,6 +109,9 @@ namespace Toutye
         [JsonPropertyName("template")] public TemplateContent? Template { get; init; }
         /// <summary>Send later, at this time.</summary>
         [JsonPropertyName("scheduledAt")] public DateTimeOffset? ScheduledAt { get; init; }
+
+        /// <summary>States that this person agreed to marketing. Not with a test key.</summary>
+        [JsonPropertyName("consent")] public MarketingConsent? Consent { get; init; }
         /// <summary>Your own reference; it comes back on the message and its events.</summary>
         [JsonPropertyName("clientRef")] public string? ClientRef { get; init; }
         /// <summary>Sending twice with the same key sends once.</summary>
@@ -176,8 +189,10 @@ namespace Toutye
         [JsonPropertyName("email")] public string? Email { get; init; }
         /// <summary>The language code.</summary>
         [JsonPropertyName("language")] public string? Language { get; init; }
-        /// <summary>Your own fields.</summary>
+        /// <summary>Your own fields to change, by name; the others stay as they are.</summary>
         [JsonPropertyName("fields")] public IDictionary<string, string>? Fields { get; init; }
+        /// <summary>The names of your own fields to remove.</summary>
+        [JsonIgnore] public IReadOnlyList<string>? RemoveFields { get; init; }
         /// <summary>Labels.</summary>
         [JsonPropertyName("tags")] public IReadOnlyList<string>? Tags { get; init; }
     }
@@ -197,6 +212,8 @@ namespace Toutye
         public string? Tag { get; init; }
         /// <summary>Only this phone.</summary>
         public string? Phone { get; init; }
+        /// <summary>true: only the people whose data was erased. They are left out otherwise.</summary>
+        public bool? Erased { get; init; }
     }
 
     /// <summary>A consent change.</summary>
@@ -267,6 +284,12 @@ namespace Toutye
         public string? Language { get; init; }
         /// <summary>Only this name.</summary>
         public string? Name { get; init; }
+        /// <summary>Page size.</summary>
+        public int? Limit { get; init; }
+        /// <summary>Only items created before this time.</summary>
+        public DateTimeOffset? Before { get; init; }
+        /// <summary>With <c>Before</c>: the id of the last item you have, so items created at the same instant are not skipped.</summary>
+        public string? BeforeId { get; init; }
     }
 
     /// <summary>Who a new campaign goes to.</summary>
@@ -302,6 +325,12 @@ namespace Toutye
     {
         /// <summary>Only this status.</summary>
         public string? Status { get; init; }
+        /// <summary>Page size.</summary>
+        public int? Limit { get; init; }
+        /// <summary>Only items created before this time.</summary>
+        public DateTimeOffset? Before { get; init; }
+        /// <summary>With <c>Before</c>: the id of the last item you have, so items created at the same instant are not skipped.</summary>
+        public string? BeforeId { get; init; }
     }
 
     /// <summary>A file to upload: give <see cref="Data"/> or <see cref="Content"/>.</summary>
@@ -309,7 +338,7 @@ namespace Toutye
     {
         /// <summary>The file name.</summary>
         public string Name { get; init; } = string.Empty;
-        /// <summary>The media type; default <c>application/octet-stream</c>.</summary>
+        /// <summary>The media type; default: a guess from the name, else <c>application/octet-stream</c>.</summary>
         public string? ContentType { get; init; }
         /// <summary>The file's bytes.</summary>
         public byte[]? Data { get; init; }

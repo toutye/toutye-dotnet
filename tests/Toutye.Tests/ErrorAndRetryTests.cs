@@ -140,14 +140,13 @@ namespace Toutye.Tests
         }
 
         [Fact]
-        public async Task PostWithIdempotencyOptionIsRetried()
+        public async Task PostWhoseKeyTheApiDoesNotReadIsNotRetried()
         {
             var (client, handler, _) = TestClient.Create();
-            handler.Reply(503, "{\"error\":{\"code\":\"unavailable\",\"message\":\"Later.\"}}")
-                   .Reply(200, "{\"id\":\"ct_1\",\"phone\":\"+1\",\"name\":null,\"email\":null,\"language\":null,\"country\":null,\"fields\":{},\"tags\":[],\"consent\":\"unknown\",\"optedOut\":false,\"restricted\":false,\"lastSeenAt\":null,\"createdAt\":\"2026-12-01T00:00:00Z\",\"updatedAt\":\"2026-12-01T00:00:00Z\"}");
-            await client.Contacts.CreateAsync(new ContactCreateParams { Phone = "+1" }, new RequestOptions { IdempotencyKey = "k1" });
-            Assert.Equal(2, handler.Requests.Count);
-            Assert.All(handler.Requests, r => Assert.Equal("k1", r.Header("Idempotency-Key")));
+            handler.Reply(503, "{\"error\":{\"code\":\"unavailable\",\"message\":\"Later.\"}}");
+            await Assert.ThrowsAsync<ServerException>(() => client.Contacts.CreateAsync(new ContactCreateParams { Phone = "+1" }, new RequestOptions { IdempotencyKey = "k1" }));
+            Assert.Single(handler.Requests);
+            Assert.Null(handler.Requests[0].Header("Idempotency-Key"));
         }
 
         [Fact]

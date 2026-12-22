@@ -70,7 +70,7 @@ namespace Toutye.Tests
             Assert.Equal("POST", r.Method.Method);
             Assert.Equal("https://api.example.test/v1/messages", r.Uri.ToString());
             Assert.Equal("Bearer tt_test_123", r.Header("Authorization"));
-            Assert.Equal("toutye-dotnet/1.0.0", r.Header("User-Agent"));
+            Assert.Equal("toutye-dotnet/" + Internal.Transport.Version, r.Header("User-Agent"));
             Assert.Equal("application/json", r.Header("Accept"));
             Assert.Equal("application/json", r.ContentType);
             Assert.True(Guid.TryParse(r.Header("Idempotency-Key"), out _));
@@ -87,6 +87,29 @@ namespace Toutye.Tests
             await client.Messages.SendAsync(p, new RequestOptions { IdempotencyKey = "option-key" });
             Assert.Equal("body-key", handler.Requests[0].Header("Idempotency-Key"));
             Assert.Equal("option-key", handler.Requests[1].Header("Idempotency-Key"));
+            Assert.Contains("\"idempotencyKey\":\"option-key\"", handler.Requests[1].BodyText);
+        }
+
+        [Fact]
+        public async Task NewCallsAndFields()
+        {
+            var (client, handler, _) = TestClient.Create();
+            handler.Reply(200, "{\"id\":\"k\",\"status\":\"cancelled\",\"stopReason\":null}")
+                   .Reply(200, "{\"data\":[{\"id\":\"c\",\"phone\":null,\"username\":\"awa\",\"erasedAt\":\"2026-12-09T10:00:00Z\"}],\"hasMore\":false}")
+                   .Reply(200, "{\"id\":\"w\",\"deleted\":true,\"eventsNotSent\":3}")
+                   .Reply(200, "{\"id\":\"c\"}")
+                   .Reply(202, TestClient.MessageJson);
+            Assert.Equal("cancelled", (await client.Campaigns.CancelAsync("k")).Status);
+            Assert.Equal("/v1/campaigns/k/cancel", handler.Requests[0].Uri.AbsolutePath);
+            var c = (await client.Contacts.ListAsync(new ContactListParams { Erased = true })).Data[0];
+            Assert.Equal("?erased=true", handler.Requests[1].Uri.Query);
+            Assert.Null(c.Phone);
+            Assert.Equal(new DateTimeOffset(2026, 12, 9, 10, 0, 0, TimeSpan.Zero), c.ErasedAt);
+            Assert.Equal(3, (await client.WebhookEndpoints.DeleteAsync("w")).EventsNotSent);
+            await client.Contacts.UpdateAsync("c", new ContactUpdateParams { Fields = new Dictionary<string, string> { ["city"] = "Man" }, RemoveFields = new[] { "shoe" } });
+            Assert.Equal("{\"fields\":{\"city\":\"Man\",\"shoe\":null}}", handler.Requests[3].BodyText);
+            await client.Messages.SendAsync(new MessageSendParams { Type = "text", Consent = new MarketingConsent { Note = "at the counter", At = new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.Zero) } });
+            Assert.Equal("{\"type\":\"text\",\"consent\":{\"note\":\"at the counter\",\"at\":\"2026-12-01T08:00:00Z\"}}", handler.Requests[4].BodyText);
         }
 
         [Fact]
@@ -145,6 +168,9 @@ namespace Toutye.Tests
                    .Reply(201, "{\"id\":\"file_2\",\"name\":\"b.bin\",\"mime\":\"application/octet-stream\",\"size\":2,\"scan\":\"clean\"}");
             var f = await client.Files.UploadAsync(new FileUploadParams { Name = "a.png", ContentType = "image/png", Data = new byte[] { 1, 2, 3 } });
             await client.Files.UploadAsync(new FileUploadParams { Name = "b.bin", Content = new MemoryStream(new byte[] { 9, 8 }) });
+            handler.Reply(201, "{\"id\":\"file_3\"}");
+            await client.Files.UploadAsync(new FileUploadParams { Name = "photo.JPG", Data = new byte[] { 1 } });
+            Assert.Equal("image/jpeg", handler.Requests[2].ContentType);
             Assert.Equal("file_1", f.Id);
             Assert.Equal("?name=a.png", handler.Requests[0].Uri.Query);
             Assert.Equal("image/png", handler.Requests[0].ContentType);
@@ -165,7 +191,7 @@ namespace Toutye.Tests
         }
 
         [Fact]
-        public async Task BatchFillsMissingKeysWithoutMutatingCaller()
+        public async Task OneKeyCoversABatch()
         {
             var (client, handler, _) = TestClient.Create();
             handler.Reply(200, "{\"accepted\":1,\"refused\":1,\"results\":[{\"index\":0,\"ok\":true,\"message\":" + TestClient.MessageJson + "},{\"index\":1,\"ok\":false,\"error\":{\"code\":\"invalid\",\"message\":\"bad\",\"field\":\"to\"}}]}");
@@ -174,7 +200,6 @@ namespace Toutye.Tests
             var p = new MessageSendBatchParams { Messages = new[] { first, second } };
             var answer = await client.Messages.SendBatchAsync(p);
 
-            Assert.Null(first.IdempotencyKey);
             Assert.True(answer.Results[0].Ok);
             Assert.Equal("msg_1", answer.Results[0].Message!.Id);
             Assert.False(answer.Results[1].Ok);
@@ -182,7 +207,7 @@ namespace Toutye.Tests
 
             using var doc = JsonDocument.Parse(handler.Requests[0].BodyText);
             var messages = doc.RootElement.GetProperty("messages");
-            Assert.True(Guid.TryParse(messages[0].GetProperty("idempotencyKey").GetString(), out _));
+            Assert.False(messages[0].TryGetProperty("idempotencyKey", out _));
             Assert.Equal("mine", messages[1].GetProperty("idempotencyKey").GetString());
             Assert.True(Guid.TryParse(handler.Requests[0].Header("Idempotency-Key"), out _));
         }

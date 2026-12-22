@@ -58,7 +58,7 @@ namespace Toutye.Internal
 
     internal sealed class Transport
     {
-        internal const string Version = "1.0.0";
+        internal const string Version = "1.1.0";
         internal const string UserAgent = "toutye-dotnet/" + Version;
         private static readonly HttpMethod Patch = new HttpMethod("PATCH");
         private static readonly object RandomLock = new object();
@@ -90,8 +90,7 @@ namespace Toutye.Internal
             CancellationToken cancellationToken,
             string? idempotencyKey = null)
         {
-            var key = requestOptions?.IdempotencyKey ?? idempotencyKey;
-            var retryEligible = method == HttpMethod.Get || method == HttpMethod.Delete || (method == HttpMethod.Post && key != null);
+            var retryEligible = method == HttpMethod.Get || method == HttpMethod.Delete || (method == HttpMethod.Post && idempotencyKey != null);
             var maxRetries = Math.Max(0, requestOptions?.MaxRetries ?? _options.MaxRetries);
             var timeout = requestOptions?.Timeout ?? _options.Timeout;
             var attempts = retryEligible ? 1 + maxRetries : 1;
@@ -100,7 +99,7 @@ namespace Toutye.Internal
             for (var attempt = 1; ; attempt++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                Outcome outcome = await AttemptAsync(method, url, body, key, timeout, cancellationToken).ConfigureAwait(false);
+                Outcome outcome = await AttemptAsync(method, url, body, idempotencyKey, timeout, cancellationToken).ConfigureAwait(false);
                 if (outcome.Error == null)
                 {
                     try

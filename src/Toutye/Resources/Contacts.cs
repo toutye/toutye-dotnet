@@ -25,7 +25,7 @@ namespace Toutye
         public Task<ContactList> ListAsync(ContactListParams? parameters = null, RequestOptions? requestOptions = null, CancellationToken cancellationToken = default)
         {
             var p = parameters ?? new ContactListParams();
-            var q = new Query().Add("limit", p.Limit).Add("before", p.Before).Add("beforeId", p.BeforeId).Add("search", p.Search).Add("tag", p.Tag).Add("phone", p.Phone);
+            var q = new Query().Add("limit", p.Limit).Add("before", p.Before).Add("beforeId", p.BeforeId).Add("search", p.Search).Add("tag", p.Tag).Add("phone", p.Phone).Add("erased", p.Erased);
             return _t.SendAsync<ContactList>(HttpMethod.Get, "/v1/contacts", q, null, requestOptions, cancellationToken);
         }
 
@@ -50,10 +50,18 @@ namespace Toutye
         public Task<Contact> UpdateAsync(string id, ContactUpdateParams parameters, RequestOptions? requestOptions = null, CancellationToken cancellationToken = default)
         {
             if (parameters == null) throw new ArgumentNullException(nameof(parameters));
-            return _t.SendAsync<Contact>(Transport.MethodPatch, "/v1/contacts/" + Transport.Escape(id), null, RequestBody.Json(parameters), requestOptions, cancellationToken);
+            var body = parameters;
+            if (parameters.RemoveFields != null)
+            {
+                // The API removes a field when its value is null.
+                var fields = new Dictionary<string, string>(parameters.Fields ?? new Dictionary<string, string>());
+                foreach (var name in parameters.RemoveFields) fields[name] = null!;
+                body = parameters with { Fields = fields };
+            }
+            return _t.SendAsync<Contact>(Transport.MethodPatch, "/v1/contacts/" + Transport.Escape(id), null, RequestBody.Json(body), requestOptions, cancellationToken);
         }
 
-        /// <summary>Requests the erase of a contact and its data (202).</summary>
+        /// <summary>Asks to erase a person's data (202). It is done within minutes: the event <c>contact.erased</c> says when.</summary>
         public Task<ContactErase> DeleteAsync(string id, RequestOptions? requestOptions = null, CancellationToken cancellationToken = default) =>
             _t.SendAsync<ContactErase>(HttpMethod.Delete, "/v1/contacts/" + Transport.Escape(id), null, null, requestOptions, cancellationToken);
 

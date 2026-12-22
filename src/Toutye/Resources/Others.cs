@@ -22,11 +22,25 @@ namespace Toutye
             return _t.SendAsync<Template>(HttpMethod.Post, "/v1/templates", null, RequestBody.Json(parameters), requestOptions, cancellationToken);
         }
 
-        /// <summary>Lists templates.</summary>
+        /// <summary>Lists templates, newest first (one page).</summary>
         public Task<TemplateList> ListAsync(TemplateListParams? parameters = null, RequestOptions? requestOptions = null, CancellationToken cancellationToken = default)
         {
-            var q = new Query().Add("status", parameters?.Status).Add("language", parameters?.Language).Add("name", parameters?.Name);
+            var p = parameters ?? new TemplateListParams();
+            var q = new Query().Add("limit", p.Limit).Add("before", p.Before).Add("beforeId", p.BeforeId).Add("status", p.Status).Add("language", p.Language).Add("name", p.Name);
             return _t.SendAsync<TemplateList>(HttpMethod.Get, "/v1/templates", q, null, requestOptions, cancellationToken);
+        }
+
+        /// <summary>Lists every template, newest first, fetching pages as needed.</summary>
+        public IAsyncEnumerable<Template> ListAutoPagingAsync(TemplateListParams? parameters = null, RequestOptions? requestOptions = null, CancellationToken cancellationToken = default)
+        {
+            var p = parameters ?? new TemplateListParams();
+            return Paging.AutoPageAsync<Template>(
+                p.Before,
+                p.BeforeId,
+                async (before, beforeId, ct) => { var page = await ListAsync(p with { Before = before, BeforeId = beforeId }, requestOptions, ct).ConfigureAwait(false); return (page.Data, page.HasMore); },
+                t => t.CreatedAt,
+                t => t.Id,
+                cancellationToken);
         }
 
         /// <summary>Gets a template.</summary>
@@ -38,7 +52,7 @@ namespace Toutye
             _t.SendAsync<Deleted>(HttpMethod.Delete, "/v1/templates/" + Transport.Escape(id), null, null, requestOptions, cancellationToken);
     }
 
-    /// <summary>Create, list, launch and pause campaigns.</summary>
+    /// <summary>Create, list, launch, pause and cancel campaigns.</summary>
     public sealed class CampaignsResource
     {
         private readonly Transport _t;
@@ -52,9 +66,26 @@ namespace Toutye
             return _t.SendAsync<Campaign>(HttpMethod.Post, "/v1/campaigns", null, RequestBody.Json(parameters), requestOptions, cancellationToken);
         }
 
-        /// <summary>Lists campaigns.</summary>
-        public Task<CampaignList> ListAsync(CampaignListParams? parameters = null, RequestOptions? requestOptions = null, CancellationToken cancellationToken = default) =>
-            _t.SendAsync<CampaignList>(HttpMethod.Get, "/v1/campaigns", new Query().Add("status", parameters?.Status), null, requestOptions, cancellationToken);
+        /// <summary>Lists campaigns, newest first (one page).</summary>
+        public Task<CampaignList> ListAsync(CampaignListParams? parameters = null, RequestOptions? requestOptions = null, CancellationToken cancellationToken = default)
+        {
+            var p = parameters ?? new CampaignListParams();
+            var q = new Query().Add("limit", p.Limit).Add("before", p.Before).Add("beforeId", p.BeforeId).Add("status", p.Status);
+            return _t.SendAsync<CampaignList>(HttpMethod.Get, "/v1/campaigns", q, null, requestOptions, cancellationToken);
+        }
+
+        /// <summary>Lists every campaign, newest first, fetching pages as needed.</summary>
+        public IAsyncEnumerable<Campaign> ListAutoPagingAsync(CampaignListParams? parameters = null, RequestOptions? requestOptions = null, CancellationToken cancellationToken = default)
+        {
+            var p = parameters ?? new CampaignListParams();
+            return Paging.AutoPageAsync<Campaign>(
+                p.Before,
+                p.BeforeId,
+                async (before, beforeId, ct) => { var page = await ListAsync(p with { Before = before, BeforeId = beforeId }, requestOptions, ct).ConfigureAwait(false); return (page.Data, page.HasMore); },
+                c => c.CreatedAt,
+                c => c.Id,
+                cancellationToken);
+        }
 
         /// <summary>Gets a campaign.</summary>
         public Task<Campaign> GetAsync(string id, RequestOptions? requestOptions = null, CancellationToken cancellationToken = default) =>
@@ -67,6 +98,10 @@ namespace Toutye
         /// <summary>Pauses a campaign.</summary>
         public Task<Campaign> PauseAsync(string id, RequestOptions? requestOptions = null, CancellationToken cancellationToken = default) =>
             _t.SendAsync<Campaign>(HttpMethod.Post, "/v1/campaigns/" + Transport.Escape(id) + "/pause", null, null, requestOptions, cancellationToken);
+
+        /// <summary>Stops a scheduled, running or paused campaign for good.</summary>
+        public Task<Campaign> CancelAsync(string id, RequestOptions? requestOptions = null, CancellationToken cancellationToken = default) =>
+            _t.SendAsync<Campaign>(HttpMethod.Post, "/v1/campaigns/" + Transport.Escape(id) + "/cancel", null, null, requestOptions, cancellationToken);
     }
 
     /// <summary>Upload files to send as media.</summary>
@@ -99,9 +134,26 @@ namespace Toutye
             {
                 throw new ArgumentException("Give Data or Content.", nameof(parameters));
             }
-            var body = RequestBody.Raw(bytes, parameters.ContentType ?? "application/octet-stream");
+            var body = RequestBody.Raw(bytes, parameters.ContentType ?? GuessType(parameters.Name));
             return await _t.SendAsync<UploadedFile>(HttpMethod.Post, "/v1/files", new Query().Add("name", parameters.Name), body, requestOptions, cancellationToken).ConfigureAwait(false);
         }
+
+        private static string GuessType(string name) => Path.GetExtension(name).ToLowerInvariant() switch
+        {
+            ".jpg" or ".jpeg" => "image/jpeg",
+            ".png" => "image/png",
+            ".webp" => "image/webp",
+            ".gif" => "image/gif",
+            ".mp4" => "video/mp4",
+            ".3gp" => "video/3gpp",
+            ".mp3" => "audio/mpeg",
+            ".ogg" or ".opus" => "audio/ogg",
+            ".aac" => "audio/aac",
+            ".amr" => "audio/amr",
+            ".m4a" => "audio/mp4",
+            ".pdf" => "application/pdf",
+            _ => "application/octet-stream",
+        };
     }
 
     /// <summary>Your account.</summary>
@@ -130,6 +182,10 @@ namespace Toutye
         /// <summary>Lists your numbers.</summary>
         public Task<NumberList> ListAsync(RequestOptions? requestOptions = null, CancellationToken cancellationToken = default) =>
             _t.SendAsync<NumberList>(HttpMethod.Get, "/v1/numbers", null, null, requestOptions, cancellationToken);
+
+        /// <summary>Lists every number. This list is not paged: one call.</summary>
+        public IAsyncEnumerable<Number> ListAutoPagingAsync(RequestOptions? requestOptions = null, CancellationToken cancellationToken = default) =>
+            Paging.AutoPageAsync<Number>(null, null, async (_, _, ct) => ((await ListAsync(requestOptions, ct).ConfigureAwait(false)).Data, false), _ => default, x => x.Id, cancellationToken);
     }
 
     /// <summary>Your wallet.</summary>
@@ -179,11 +235,15 @@ namespace Toutye
         public Task<WebhookEndpointList> ListAsync(RequestOptions? requestOptions = null, CancellationToken cancellationToken = default) =>
             _t.SendAsync<WebhookEndpointList>(HttpMethod.Get, "/v1/webhook-endpoints", null, null, requestOptions, cancellationToken);
 
+        /// <summary>Lists every endpoint. This list is not paged: one call.</summary>
+        public IAsyncEnumerable<WebhookEndpoint> ListAutoPagingAsync(RequestOptions? requestOptions = null, CancellationToken cancellationToken = default) =>
+            Paging.AutoPageAsync<WebhookEndpoint>(null, null, async (_, _, ct) => ((await ListAsync(requestOptions, ct).ConfigureAwait(false)).Data, false), x => x.CreatedAt, x => x.Id, cancellationToken);
+
         /// <summary>Verifies an endpoint again.</summary>
         public Task<WebhookEndpoint> VerifyAsync(string id, RequestOptions? requestOptions = null, CancellationToken cancellationToken = default) =>
             _t.SendAsync<WebhookEndpoint>(HttpMethod.Post, "/v1/webhook-endpoints/" + Transport.Escape(id) + "/verify", null, null, requestOptions, cancellationToken);
 
-        /// <summary>Deletes an endpoint.</summary>
+        /// <summary>Deletes an endpoint. The answer counts the waiting events it will not get.</summary>
         public Task<Deleted> DeleteAsync(string id, RequestOptions? requestOptions = null, CancellationToken cancellationToken = default) =>
             _t.SendAsync<Deleted>(HttpMethod.Delete, "/v1/webhook-endpoints/" + Transport.Escape(id), null, null, requestOptions, cancellationToken);
     }

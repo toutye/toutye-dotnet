@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -23,25 +22,21 @@ namespace Toutye
         {
             if (parameters == null) throw new ArgumentNullException(nameof(parameters));
             var key = requestOptions?.IdempotencyKey ?? parameters.IdempotencyKey ?? Guid.NewGuid().ToString();
-            return _t.SendAsync<Message>(HttpMethod.Post, "/v1/messages", null, RequestBody.Json(parameters), requestOptions, cancellationToken, key);
+            // The API reads the body's key first: it must be the one chosen here.
+            var body = parameters.IdempotencyKey == null ? parameters : parameters with { IdempotencyKey = key };
+            return _t.SendAsync<Message>(HttpMethod.Post, "/v1/messages", null, RequestBody.Json(body), requestOptions, cancellationToken, key);
         }
 
         /// <summary>
-        /// Sends many messages in one request. An <c>Idempotency-Key</c> header is always sent (the request option's,
-        /// else a new one; the server keys each message as "&lt;key&gt;:&lt;index&gt;"), and each message without an
-        /// <c>idempotencyKey</c> also gets a new one (on a copy), so a retry never sends twice.
+        /// Sends many messages in one request. An <c>Idempotency-Key</c> is always sent: the request option's, else a
+        /// new one. It covers each message by its place in the list, so the same list with the same key sends once.
+        /// A message with its own <c>IdempotencyKey</c> keeps it.
         /// </summary>
         public Task<BatchAnswer> SendBatchAsync(MessageSendBatchParams parameters, RequestOptions? requestOptions = null, CancellationToken cancellationToken = default)
         {
             if (parameters == null) throw new ArgumentNullException(nameof(parameters));
-            var filled = parameters with
-            {
-                Messages = parameters.Messages
-                    .Select(m => m.IdempotencyKey == null ? m with { IdempotencyKey = Guid.NewGuid().ToString() } : m)
-                    .ToList(),
-            };
             var key = requestOptions?.IdempotencyKey ?? Guid.NewGuid().ToString();
-            return _t.SendAsync<BatchAnswer>(HttpMethod.Post, "/v1/messages/batch", null, RequestBody.Json(filled), requestOptions, cancellationToken, key);
+            return _t.SendAsync<BatchAnswer>(HttpMethod.Post, "/v1/messages/batch", null, RequestBody.Json(parameters), requestOptions, cancellationToken, key);
         }
 
         /// <summary>Lists messages, newest first (one page).</summary>
@@ -72,7 +67,7 @@ namespace Toutye
         public Task<Message> GetAsync(string id, RequestOptions? requestOptions = null, CancellationToken cancellationToken = default) =>
             _t.SendAsync<Message>(HttpMethod.Get, "/v1/messages/" + Transport.Escape(id), null, null, requestOptions, cancellationToken);
 
-        /// <summary>Cancels a scheduled message.</summary>
+        /// <summary>Cancels a scheduled or queued message.</summary>
         public Task<Message> CancelAsync(string id, RequestOptions? requestOptions = null, CancellationToken cancellationToken = default) =>
             _t.SendAsync<Message>(HttpMethod.Post, "/v1/messages/" + Transport.Escape(id) + "/cancel", null, null, requestOptions, cancellationToken);
 

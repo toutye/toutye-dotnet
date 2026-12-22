@@ -58,4 +58,16 @@ namespace Toutye.Internal
         public override void Write(Utf8JsonWriter writer, DateTimeOffset value, JsonSerializerOptions options) =>
             writer.WriteStringValue(ToutyeJson.FormatTime(value));
     }
+
+    /// <summary>Reads a text that may arrive as a number, like Meta's error codes.</summary>
+    internal sealed class NumberOrTextConverter : JsonConverter<string>
+    {
+        public override string? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+            reader.TokenType == JsonTokenType.Number
+                ? reader.GetDecimal().ToString(CultureInfo.InvariantCulture)
+                : reader.GetString();
+
+        public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options) =>
+            writer.WriteStringValue(value);
+    }
 }

@@ -37,7 +37,8 @@ namespace Toutye
     public sealed class RequestOptions
     {
         /// <summary>
-        /// Sent as the <c>Idempotency-Key</c> header. On a POST it makes the call safe to retry.
+        /// The <c>Idempotency-Key</c> of <c>Messages.SendAsync</c> and <c>Messages.SendBatchAsync</c>: the same key
+        /// sends once. The API reads it on no other call.
         /// </summary>
         public string? IdempotencyKey { get; set; }
 

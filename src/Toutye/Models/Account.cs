@@ -75,6 +75,12 @@ namespace Toutye
         [JsonPropertyName("qualityRating")] public string? QualityRating { get; init; }
         /// <summary>Meta's messaging limit.</summary>
         [JsonPropertyName("messagingLimit")] public string? MessagingLimit { get; init; }
+        /// <summary>Different people you may write to first in 24 hours; null without a limit.</summary>
+        [JsonPropertyName("newPeoplePerDay")] public int? NewPeoplePerDay { get; init; }
+        /// <summary>How many of them are left now; null without a limit.</summary>
+        [JsonPropertyName("newPeopleLeft")] public int? NewPeopleLeft { get; init; }
+        /// <summary>false while Meta has not said the limit: the lowest one counts until then.</summary>
+        [JsonPropertyName("limitKnown")] public bool LimitKnown { get; init; }
         /// <summary>Whether sending is paused.</summary>
         [JsonPropertyName("paused")] public bool Paused { get; init; }
     }
@@ -123,6 +129,8 @@ namespace Toutye
         [JsonPropertyName("accountId")] public string AccountId { get; init; } = string.Empty;
         /// <summary>The https address.</summary>
         [JsonPropertyName("url")] public string Url { get; init; } = string.Empty;
+        /// <summary><c>live</c>: it gets the events of your real numbers. <c>test</c>: those of the free trial.</summary>
+        [JsonPropertyName("mode")] public string Mode { get; init; } = string.Empty;
         /// <summary>The events it receives.</summary>
         [JsonPropertyName("events")] public IReadOnlyList<string> Events { get; init; } = Array.Empty<string>();
         /// <summary>The status.</summary>
@@ -162,6 +170,8 @@ namespace Toutye
         [JsonPropertyName("type")] public string Type { get; init; } = string.Empty;
         /// <summary>When it happened.</summary>
         [JsonPropertyName("created")] public DateTimeOffset Created { get; init; }
+        /// <summary>false for an event of the free trial or a test; true for a real one.</summary>
+        [JsonPropertyName("livemode")] public bool Livemode { get; init; }
         /// <summary>What happened; fields depend on the type.</summary>
         [JsonPropertyName("data")] public IReadOnlyDictionary<string, JsonElement> Data { get; init; } = new Dictionary<string, JsonElement>();
     }

@@ -113,6 +113,8 @@ namespace Toutye.Tests
             {
                 ("{\"id\":\"e\",\"type\":\"message.received\",\"created\":\"2026-12-09T10:00:00Z\",\"data\":{\"messageId\":\"m\",\"conversationId\":\"c\",\"from\":\"+1\",\"type\":\"text\",\"content\":{\"body\":\"hi\"},\"at\":\"2026-12-09T10:00:00Z\"}}", typeof(MessageReceivedEvent)),
                 ("{\"id\":\"e\",\"type\":\"message.failed\",\"created\":\"2026-12-09T10:00:00Z\",\"data\":{\"messageId\":\"m\",\"conversationId\":null,\"to\":null,\"campaignId\":null,\"at\":\"2026-12-09T10:00:00Z\",\"error\":{\"code\":\"131026\",\"message\":null}}}", typeof(MessageFailedEvent)),
+                ("{\"id\":\"e\",\"type\":\"contact.erased\",\"created\":\"2026-12-09T10:00:00Z\",\"data\":{\"contactId\":\"c\"}}", typeof(ContactErasedEvent)),
+                ("{\"id\":\"e\",\"type\":\"contact.block_lifted\",\"created\":\"2026-12-09T10:00:00Z\",\"data\":{\"contactId\":\"c\",\"phone\":null,\"source\":\"console\",\"consent\":\"unknown\"}}", typeof(ContactBlockLiftedEvent)),
                 ("{\"id\":\"e\",\"type\":\"wallet.low_balance\",\"created\":\"2026-12-09T10:00:00Z\",\"data\":{\"balanceMicros\":10,\"thresholdMicros\":20,\"currency\":\"XOF\"}}", typeof(WalletLowBalanceEvent)),
                 ("{\"id\":\"e\",\"type\":\"contact.opted_out\",\"created\":\"2026-12-09T10:00:00Z\",\"data\":{\"contactId\":\"c\",\"phone\":\"+1\",\"source\":\"stop\"}}", typeof(ContactOptedOutEvent)),
                 ("{\"id\":\"e\",\"type\":\"endpoint.verification\",\"created\":\"2026-12-09T10:00:00Z\",\"data\":{\"challenge\":\"abc\"}}", typeof(EndpointVerificationEvent)),
@@ -122,6 +124,19 @@ namespace Toutye.Tests
                 var ts = Ts();
                 var evt = Webhook.Verify(json, ts, "v1=" + Webhook.Sign(Secret, ts, Encoding.UTF8.GetBytes(json)), Secret, Options);
                 Assert.IsType(expected, evt);
+            }
+        }
+
+        [Fact]
+        public void ErrorCodeIsReadAsNumberOrText()
+        {
+            foreach (var code in new[] { "131026", "\"131026\"" })
+            {
+                var json = "{\"id\":\"e\",\"type\":\"message.failed\",\"created\":\"2026-12-09T10:00:00Z\",\"livemode\":true,\"data\":{\"messageId\":\"m\",\"at\":\"2026-12-09T10:00:00Z\",\"error\":{\"code\":" + code + ",\"message\":\"x\"}}}";
+                var ts = Ts();
+                var failed = Assert.IsType<MessageFailedEvent>(Webhook.Verify(json, ts, "v1=" + Webhook.Sign(Secret, ts, Encoding.UTF8.GetBytes(json)), Secret, Options));
+                Assert.Equal("131026", failed.Data.Error.Code);
+                Assert.True(failed.Livemode);
             }
         }
 

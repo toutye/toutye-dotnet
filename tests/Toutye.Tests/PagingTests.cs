@@ -65,6 +65,23 @@ namespace Toutye.Tests
         }
 
         [Fact]
+        public async Task TemplatesAndCampaignsArePagedAndNumbersAreOneCall()
+        {
+            var (client, handler, _) = TestClient.Create();
+            const string a = "{\"id\":\"a\",\"createdAt\":\"2026-12-09T10:00:00Z\"}";
+            const string b = "{\"id\":\"b\",\"createdAt\":\"2026-12-09T09:00:00Z\"}";
+            handler.Reply(200, Page(true, a)).Reply(200, Page(false, b)).Reply(200, Page(true, a)).Reply(200, Page(false, b)).Reply(200, "{\"data\":[{\"id\":\"n1\"},{\"id\":\"n2\"}]}");
+            var ids = new List<string>();
+            await foreach (var t in client.Templates.ListAutoPagingAsync(new TemplateListParams { Status = "approved" })) ids.Add(t.Id);
+            await foreach (var c in client.Campaigns.ListAutoPagingAsync()) ids.Add(c.Id);
+            await foreach (var n in client.Numbers.ListAutoPagingAsync()) ids.Add(n.Id);
+            Assert.Equal(new[] { "a", "b", "a", "b", "n1", "n2" }, ids);
+            Assert.Equal("?before=2026-12-09T10%3A00%3A00Z&beforeId=a&status=approved", handler.Requests[1].Uri.Query);
+            Assert.Equal("?before=2026-12-09T10%3A00%3A00Z&beforeId=a", handler.Requests[3].Uri.Query);
+            Assert.Equal(5, handler.Requests.Count);
+        }
+
+        [Fact]
         public async Task EmptyPageStops()
         {
             var (client, handler, _) = TestClient.Create();

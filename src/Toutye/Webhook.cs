@@ -38,6 +38,8 @@ namespace Toutye
             ["conversation.closed"] = typeof(ConversationClosedEvent),
             ["contact.opted_out"] = typeof(ContactOptedOutEvent),
             ["contact.opted_in"] = typeof(ContactOptedInEvent),
+            ["contact.erased"] = typeof(ContactErasedEvent),
+            ["contact.block_lifted"] = typeof(ContactBlockLiftedEvent),
             ["template.status_changed"] = typeof(TemplateStatusChangedEvent),
             ["campaign.finished"] = typeof(CampaignFinishedEvent),
             ["number.status_changed"] = typeof(NumberStatusChangedEvent),
